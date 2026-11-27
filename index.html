@@ -139,6 +139,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .mobile-unit-tray,.mobile-wave-controls{display:contents}
 #mobilePlacement,#mobileInventoryNav,#mobileRotateHint{display:none}
+#mobilePlacement.active{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#mobilePlacement span{flex-basis:100%;font-size:12px;color:var(--muted)}
+#mobilePlacement button{flex:1;min-height:44px;padding:8px;font-size:12px}
 @media (hover:none){button:hover:not(:disabled){transform:none;filter:none}button:active:not(:disabled){filter:brightness(.88)}}
 @media (prefers-reduced-motion:reduce){button,.cloud-save-indicator{transition:none}}
 @media (max-width:1024px) and (pointer:coarse),(max-width:760px),(max-height:520px) and (orientation:landscape){
@@ -232,6 +235,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  .inventory-layout{grid-template-columns:minmax(0,1fr)}
  .inventory-detail{scroll-margin-top:12px}
  #mobileRotateHint{display:block;font-size:10px;color:var(--muted);text-align:center;margin:0}
+ #game .game-layout{display:contents}
+ #game .topbar{order:0}
+ #mobileRotateHint{order:1}
+ #game .board-wrap{order:2}
+ #game #abilityBar{order:3}
+ #game .sidebar{order:4}
 }
 @media (max-width:1024px) and (pointer:coarse) and (orientation:landscape),(max-height:520px) and (orientation:landscape){
  #game{height:100vh;height:100dvh;min-height:0;overflow:hidden}
@@ -937,8 +946,13 @@ mobileTray.className='mobile-unit-tray';mobileTray.setAttribute('aria-label','Un
 mobileControls.className='mobile-wave-controls';
 mobileSidebar.insertBefore(mobileTray,$('startWave'));
 mobileSidebar.insertBefore(mobileControls,$('startWave'));
-for(const card of Array.from(mobileSidebar.querySelectorAll('.unit-card')))mobileTray.appendChild(card);
-for(const id of ['startWave','autoWave','speedButton','skipWaveButton'])mobileControls.appendChild($(id));
+const mobileCardOrigins=Array.from(mobileSidebar.querySelectorAll('.unit-card')).map(card=>{const marker=document.createComment('unit-card-origin');card.before(marker);return{card,marker}});
+const mobileControlOrigins=['startWave','autoWave','speedButton','skipWaveButton'].map(id=>{const card=$(id),marker=document.createComment('wave-control-origin');card.before(marker);return{card,marker}});
+function arrangeMobileControls(){
+ if(mobileLayoutQuery.matches){for(const {card} of mobileCardOrigins)mobileTray.appendChild(card);for(const {card} of mobileControlOrigins)mobileControls.appendChild(card)}
+ else{for(const {card,marker} of [...mobileCardOrigins,...mobileControlOrigins])marker.after(card)}
+}
+arrangeMobileControls();
 const mobilePlace=document.createElement('div');mobilePlace.id='mobilePlacement';
 mobilePlace.innerHTML='<span id="mobilePlaceHint">Toque ou arraste no mapa para escolher o local.</span><button type="button" id="mobileConfirmPlace" class="main-btn" disabled>✓ POSICIONAR</button><button type="button" id="mobileCancelPlace" class="secondary">CANCELAR</button>';
 mobileSidebar.insertBefore(mobilePlace,mobileTray);
@@ -993,7 +1007,7 @@ $('mobileTeamJump').onclick=()=>$('teamInline').scrollIntoView({block:'start'});
 $('mobileDetailJump').onclick=()=>{const target=inventorySection==='items'?$('itemInventoryDetail'):$('inventoryDetail');target.scrollIntoView({block:'start'})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.classList.contains('active')&&!gameOver&&!won&&!paused){clearMobilePlacement();setPaused(true)}});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(game.classList.contains('active'))requestAnimationFrame(resizeCanvas)});
-if(mobileLayoutQuery.addEventListener)mobileLayoutQuery.addEventListener('change',()=>{clearMobilePlacement();if(game.classList.contains('active'))requestAnimationFrame(resizeCanvas)});
+if(mobileLayoutQuery.addEventListener)mobileLayoutQuery.addEventListener('change',()=>{arrangeMobileControls();clearMobilePlacement();if(game.classList.contains('active'))requestAnimationFrame(resizeCanvas)});
 syncMobilePlacement();
 
 </script>
